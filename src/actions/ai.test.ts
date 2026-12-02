@@ -6,9 +6,8 @@ vi.mock('@/auth', () => ({
   auth: vi.fn(),
 }))
 
-// Mock the openai module
-vi.mock('@/lib/openai', () => ({
-  AI_MODEL: 'gpt-5-nano',
+vi.mock(import('@/lib/openai'), async (importOriginal) => ({
+  ...(await importOriginal()),
   getOpenAIClient: vi.fn(),
 }))
 
@@ -145,6 +144,7 @@ describe('generateAutoTags server action', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toEqual(['react', 'hooks', 'auth', 'context'])
+    expect(mockClient.responses.create).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6-luna' }))
   })
 
   it('handles array format response', async () => {
@@ -412,6 +412,7 @@ describe('generateDescription server action', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toBe('A custom React hook that provides authentication context access.')
+    expect(mockClient.responses.create).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6-luna' }))
   })
 
   it('handles plain string response', async () => {
@@ -686,6 +687,7 @@ describe('explainCode server action', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toBe('## Explanation\n\nThis hook provides access to the auth context.')
+    expect(mockClient.responses.create).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6-luna' }))
   })
 
   it('returns error when AI returns empty response', async () => {
@@ -893,6 +895,7 @@ describe('optimizePrompt server action', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toBe('Please review the following code for potential bugs, security vulnerabilities, and performance issues. Provide specific line references and suggested fixes.')
+    expect(mockClient.responses.create).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6-luna' }))
   })
 
   it('handles plain string response', async () => {
