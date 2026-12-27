@@ -678,3 +678,119 @@ describe('importData public page revalidation', () => {
     expect(vi.mocked(revalidatePath).mock.calls.map((call) => call[0])).toEqual(['/brad/react-patterns']);
   });
 });
+
+describe('importData duplicate detection', () => {
+  const OWN_FILE = 'https://pub-test.r2.dev/user-123/1700000000-a.pdf';
+  const OTHER_OWN_FILE = 'https://pub-test.r2.dev/user-123/1700000001-b.pdf';
+  const FOREIGN_FILE = 'https://pub-test.r2.dev/user-other/1700000000-c.pdf';
+
+  interface ItemFields {
+    content?: string | null;
+    url?: string | null;
+    fileUrl?: string | null;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('R2_PUBLIC_URL', 'https://pub-test.r2.dev');
+    mockAuth.mockResolvedValue({
+      user: { id: 'user-123', isPro: true },
+      expires: new Date().toISOString(),
+    });
+  });
+
+  /** Imports one item titled "Same title" against one the user already has. */
+  async function importAgainst(
+    type: string,
+    existing: ItemFields,
+    incoming: ItemFields,
+    { existingType = type, existingTitle = 'Same title', skipDuplicates = true } = {}
+  ) {
+    vi.mocked(prisma.item.count).mockResolvedValue(1);
+    vi.mocked(prisma.collection.count).mockResolvedValue(0);
+    vi.mocked(prisma.item.findMany).mockResolvedValue([
+      { title: existingTitle, content: null, url: null, fileUrl: null, ...existing, itemType: { name: existingType } },
+    ] as never);
+    vi.mocked(prisma.collection.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.itemType.findMany).mockResolvedValue([
+      { id: `type-${type}`, name: type, icon: 'Code', color: '#3b82f6', isSystem: true, userId: null },
+    ]);
+    const itemCreate = vi.fn().mockResolvedValue({ id: 'new-item' });
+    vi.mocked(prisma.$transaction).mockImplementation(async (fn: unknown) => {
+      const txClient = {
+        collection: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn() },
+        item: { create: itemCreate },
+      };
+      return (fn as (tx: typeof txClient) => Promise<void>)(txClient);
+    });
+
+    const json = JSON.stringify({ version: 1, items: [{ title: 'Same title', type, ...incoming }], collections: [] });
+    const result = await importData(json, skipDuplicates);
+
+    expect(result.success).toBe(true);
+    expect(itemCreate).toHaveBeenCalledTimes(result.data!.itemsImported);
+    return { imported: result.data!.itemsImported, skipped: result.data!.itemsSkipped };
+  }
+
+  const IMPORTED = { imported: 1, skipped: 0 };
+  const SKIPPED = { imported: 0, skipped: 1 };
+
+  it.each(['snippet', 'prompt', 'command', 'note'])('imports a %s whose text differs', async (type) => {
+    expect(await importAgainst(type, { content: 'old text' }, { content: 'new text' })).toEqual(IMPORTED);
+  });
+
+  it('skips an exact copy of a text item', async () => {
+    expect(await importAgainst('note', { content: 'same text' }, { content: 'same text' })).toEqual(SKIPPED);
+  });
+
+  it('imports links with different addresses', async () => {
+    expect(
+      await importAgainst('link', { url: 'https://example.com/a' }, { url: 'https://example.com/b' })
+    ).toEqual(IMPORTED);
+  });
+
+  it('skips a link with the same address', async () => {
+    expect(
+      await importAgainst('link', { url: 'https://example.com/a' }, { url: 'https://example.com/a' })
+    ).toEqual(SKIPPED);
+  });
+
+  it('imports an item that has content when the existing one is empty', async () => {
+    expect(await importAgainst('note', { content: null }, { content: 'new text' })).toEqual(IMPORTED);
+    expect(await importAgainst('link', { url: null }, { url: 'https://example.com/a' })).toEqual(IMPORTED);
+  });
+
+  it.each([
+    ['missing', {}],
+    ['null', { content: null, url: null }],
+    ['an empty string', { content: '', url: '' }],
+  ])('treats %s content as matching an existing empty item', async (_label, incoming) => {
+    for (const empty of [null, '']) {
+      expect(await importAgainst('note', { content: empty }, incoming)).toEqual(SKIPPED);
+      expect(await importAgainst('link', { url: empty }, incoming)).toEqual(SKIPPED);
+    }
+  });
+
+  it('imports an item when only the title or the type differs', async () => {
+    const same = { content: 'same text' };
+    expect(await importAgainst('note', same, same, { existingTitle: 'Other title' })).toEqual(IMPORTED);
+    expect(await importAgainst('note', same, same, { existingType: 'prompt' })).toEqual(IMPORTED);
+  });
+
+  it('compares file and image items by their file', async () => {
+    expect(await importAgainst('file', { fileUrl: OWN_FILE }, { fileUrl: OTHER_OWN_FILE })).toEqual(IMPORTED);
+    expect(await importAgainst('image', { fileUrl: OWN_FILE }, { fileUrl: OWN_FILE })).toEqual(SKIPPED);
+    expect(prisma.item.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: expect.objectContaining({ fileUrl: true }) })
+    );
+  });
+
+  it('skips a file saved without its reference by an earlier import of the same export', async () => {
+    expect(await importAgainst('file', { fileUrl: null }, { fileUrl: FOREIGN_FILE })).toEqual(SKIPPED);
+  });
+
+  it('imports an exact copy when duplicates are not skipped', async () => {
+    const same = { content: 'same text' };
+    expect(await importAgainst('note', same, same, { skipDuplicates: false })).toEqual(IMPORTED);
+  });
+});
