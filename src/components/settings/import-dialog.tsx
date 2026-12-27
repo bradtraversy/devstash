@@ -198,7 +198,7 @@ export default function ImportDialog({ open, onOpenChange }: ImportDialogProps) 
                 htmlFor="skip-duplicates"
                 className="text-sm text-muted-foreground cursor-pointer"
               >
-                Skip duplicates (matches on title + type + content)
+                Skip duplicates (same title, type, and content or link)
               </label>
             </div>
 

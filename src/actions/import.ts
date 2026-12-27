@@ -59,6 +59,22 @@ export interface ImportResult {
   collectionsSkipped: number;
 }
 
+interface ItemContent {
+  content: string | null;
+  url: string | null;
+  fileUrl: string | null;
+}
+
+/**
+ * The one field that holds an item's content for its type, so the fields a type
+ * leaves empty never count as a match. Null and an empty string are the same.
+ */
+function contentForType(type: string, item: ItemContent): string | null {
+  if (type === 'link') return item.url || null;
+  if (isFileType(type)) return item.fileUrl || null;
+  return item.content || null;
+}
+
 /**
  * Parse and preview an import file without importing
  */
@@ -156,7 +172,7 @@ export async function importData(
   }
 
   // Get existing items for duplicate detection
-  let existingItems: { title: string; typeName: string; content: string | null; url: string | null }[] = [];
+  let existingItems: { title: string; typeName: string; content: string | null }[] = [];
   if (skipDuplicates) {
     existingItems = await prisma.item.findMany({
       where: { userId },
@@ -164,14 +180,14 @@ export async function importData(
         title: true,
         content: true,
         url: true,
+        fileUrl: true,
         itemType: { select: { name: true } },
       },
     }).then((items) =>
       items.map((i) => ({
         title: i.title,
         typeName: i.itemType.name,
-        content: i.content,
-        url: i.url,
+        content: contentForType(i.itemType.name, i),
       }))
     );
   }
@@ -258,13 +274,19 @@ export async function importData(
 
       const item = importableItems[i];
 
-      // Check for duplicates
+      // Preserve file references for file/image types (Pro users only), and only
+      // when the URL points at this user's own upload namespace.
+      const keepFile = isFileType(item.type) && isOwnedFileUrl(item.fileUrl, userId);
+      const fileUrl = keepFile ? item.fileUrl : null;
+
+      // Check for duplicates against what this item would be saved as
       if (skipDuplicates) {
+        const content = contentForType(item.type, { ...item, fileUrl });
         const isDuplicate = existingItems.some(
           (existing) =>
             existing.title === item.title &&
             existing.typeName === item.type &&
-            (existing.content === item.content || existing.url === item.url)
+            existing.content === content
         );
         if (isDuplicate) {
           itemsSkipped++;
@@ -295,10 +317,6 @@ export async function importData(
         touchedCollectionIds.add(collectionId);
       }
 
-      // Preserve file references for file/image types (Pro users only), and only
-      // when the URL points at this user's own upload namespace.
-      const keepFile = isFileType(item.type) && isOwnedFileUrl(item.fileUrl, userId);
-
       await tx.item.create({
         data: {
           userId,
@@ -312,7 +330,7 @@ export async function importData(
           contentType,
           isFavorite: item.isFavorite,
           isPinned: item.isPinned,
-          fileUrl: keepFile ? item.fileUrl : null,
+          fileUrl,
           fileName: keepFile ? item.fileName : null,
           fileSize: keepFile ? item.fileSize : null,
           tags: {
