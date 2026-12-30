@@ -25,7 +25,8 @@ On the shared page:
 
 - Every code block has a header with its language and its own **Copy** button. Shell blocks drop a leading `$ ` from each line when copied.
 - Every heading gets a link. Hover a heading and click the `#` to get a URL that jumps straight to that section, like `/s/abc12345#install`.
-- The note's own **Copy** button copies the whole markdown, and **Raw** serves it as plain text.
+- Choose **Source** to see the Markdown and **Preview** to switch back. Each note in a shared collection has its own toggle.
+- **Copy as Markdown** copies the original note body in either view, including code fences and shell prompts. **Raw** opens it as plain text.
 
 In your drawer the same code blocks are highlighted and have their own Copy buttons too.
 

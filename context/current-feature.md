@@ -14,6 +14,8 @@ Not Started
 
 ## History
 
+- **Shared Note Markdown** - Shared notes open in Preview with a Source toggle and Copy as Markdown in both views. Each note in a collection switches independently. Verified in Chrome and with npm run verify. (Completed)
+
 - **GPT-6 Luna Model** - Moved tag suggestions, descriptions, code explanations, and prompt optimization to `gpt-6-luna` through the shared OpenAI client. (Completed)
 
 - **MCP Public Cache Revalidation** - Await finite MCP response completion before returning from the Next.js route, so tool writes register their public-page invalidations before Next.js flushes them. Added a delayed-tool regression; all 1,211 tests, typecheck, build and independent review passed. No schema changes. (Completed)
