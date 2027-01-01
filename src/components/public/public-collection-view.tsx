@@ -1,3 +1,4 @@
+import CollectionDisclosure, { ContentsLink } from "./collection-disclosure";
 import Contents from "./contents";
 import { blockAnchor } from "@/lib/public/links";
 import Link from "next/link";
@@ -21,33 +22,35 @@ export default function PublicCollectionView({ collection }: PublicCollectionVie
       <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
         <CollectionHeader collection={collection} markdown={markdown} />
 
-        {collection.items.length > 1 && (
-          <Contents>
-            {collection.items.map((item, index) => (
-              <a key={item.id} href={`#${blockAnchor(item.id)}`}>
-                <span className="mr-2 font-mono text-xs">{index + 1}.</span>
-                {item.title}
-              </a>
-            ))}
-          </Contents>
-        )}
+        <CollectionDisclosure anchors={collection.items.map((item) => blockAnchor(item.id))}>
+          {collection.items.length > 1 && (
+            <Contents>
+              {collection.items.map((item, index) => (
+                <ContentsLink key={item.id} anchor={blockAnchor(item.id)}>
+                  <span className="mr-2 font-mono text-xs">{index + 1}.</span>
+                  {item.title}
+                </ContentsLink>
+              ))}
+            </Contents>
+          )}
 
-        {collection.items.length > 0 ? (
-          <div className="space-y-4">
-            {collection.items.map((item, index) => (
-              <ItemBlock key={item.id} item={item} position={index + 1} />
-            ))}
-            {collection.itemCount > PUBLIC_PAGE_ITEM_LIMIT && (
-              <p className="text-center text-sm text-muted-foreground">
-                Showing the first {PUBLIC_PAGE_ITEM_LIMIT} items
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-border bg-card p-8 text-center">
-            <p className="text-muted-foreground">This collection has no items yet.</p>
-          </div>
-        )}
+          {collection.items.length > 0 ? (
+            <div className="space-y-4">
+              {collection.items.map((item, index) => (
+                <ItemBlock key={item.id} item={item} position={index + 1} />
+              ))}
+              {collection.itemCount > PUBLIC_PAGE_ITEM_LIMIT && (
+                <p className="text-center text-sm text-muted-foreground">
+                  Showing the first {PUBLIC_PAGE_ITEM_LIMIT} items
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border bg-card p-8 text-center">
+              <p className="text-muted-foreground">This collection has no items yet.</p>
+            </div>
+          )}
+        </CollectionDisclosure>
 
         <footer className="border-t border-border pt-6 text-center text-xs text-muted-foreground">
           Published with{" "}

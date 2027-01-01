@@ -209,3 +209,12 @@
 .docs-content :not(pre) > code::after {
   content: none;
 }
+
+.shared-block:has(> header [data-block-toggle][aria-expanded="false"]) {
+  > header {
+    border-bottom: 0;
+  }
+  > :not(header, span), .source-toggle {
+    display: none;
+  }
+}
