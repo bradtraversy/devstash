@@ -33,6 +33,8 @@ Every shared text item is available in more than one shape:
 | `/s/{id}/raw` | Plain text, ready for curl. Commands drop their `$ ` prompts |
 | `/s/{id}.png` | The item as an image, up to 500 lines |
 
+On a shared snippet, select a line number to highlight it. Copy the address from your browser to share that line, or right-click the number and copy its link.
+
 Raw is handy in a terminal:
 
 ```bash

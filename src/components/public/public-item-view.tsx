@@ -58,7 +58,7 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
           </div>
         </div>
 
-        <ItemBlock item={item} standalone />
+        <ItemBlock lineLinks item={item} standalone />
 
         {isTextType(item.itemType.name) && (
           <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">

@@ -218,3 +218,34 @@
     display: none;
   }
 }
+
+.shared-block .shiki .line[id] {
+  display: inline-block;
+  min-width: 100%;
+  scroll-margin-top: 5rem;
+
+  &:target {
+    background: rgb(96 165 250 / 22%);
+    box-shadow: inset 3px 0 #60a5fa;
+  }
+
+  a[data-line] {
+    display: inline-block;
+    min-width: 4ch;
+    text-align: right;
+    padding-right: 1ch;
+    margin-right: 1.5ch;
+    color: #a1a1aa;
+    user-select: none;
+    border-right: 1px solid #41414a;
+
+    &::before {
+      content: attr(data-line);
+    }
+
+    &:hover, &:focus-visible {
+      color: white;
+      text-decoration: underline;
+    }
+  }
+}

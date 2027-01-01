@@ -37,7 +37,7 @@ export default function PublicCollectionView({ collection }: PublicCollectionVie
           {collection.items.length > 0 ? (
             <div className="space-y-4">
               {collection.items.map((item, index) => (
-                <ItemBlock key={item.id} item={item} position={index + 1} />
+                <ItemBlock lineLinks key={item.id} item={item} position={index + 1} />
               ))}
               {collection.itemCount > PUBLIC_PAGE_ITEM_LIMIT && (
                 <p className="text-center text-sm text-muted-foreground">

@@ -86,3 +86,20 @@ describe('highlightLines', () => {
     }
   });
 });
+
+describe('snippet line links', () => {
+  it('links blank lines and scopes anchors to the item in a collection', async () => {
+    const html = await highlightCode('one\n\nthree', null, 'item-demo-');
+    for (const n of [1, 2, 3]) {
+      expect(html).toContain(`id="item-demo-L${n}"`);
+      expect(html).toContain(`href="#item-demo-L${n}"`);
+      expect(html).toContain(`aria-label="Link to line ${n}"`);
+    }
+    expect(html).toContain('data-line="2"');
+  });
+
+  it('uses short fragments on single snippets and leaves code fences alone', async () => {
+    expect(await highlightCode('line', null, '')).toContain('href="#L1"');
+    expect(await highlightCode('line', null)).not.toContain('data-line');
+  });
+});
