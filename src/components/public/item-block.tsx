@@ -1,4 +1,6 @@
-import { Code, Hash } from "lucide-react";
+import CopyLink from "./copy-link";
+import { blockAnchor } from "@/lib/public/links";
+import { Code } from "lucide-react";
 import { ITEM_TYPE_ICONS } from "@/lib/constants/item-types";
 import { COMMAND_LANGUAGE, languageLabel, snippetFileLabel } from "@/lib/languages";
 import { itemCopyText } from "@/lib/public/copy";
@@ -31,7 +33,7 @@ function labelFor(item: PublicItem): string | null {
   }
 }
 
-function BlockBody({ item, anchor }: { item: PublicItem; anchor: string | null }) {
+function BlockBody({ item, anchor, position }: Pick<ItemBlockProps, "item" | "position"> & { anchor: string | null }) {
   switch (item.itemType.name) {
     case "snippet":
       return <CodeBlock code={item.content ?? ""} language={item.language} />;
@@ -45,7 +47,11 @@ function BlockBody({ item, anchor }: { item: PublicItem; anchor: string | null }
       return <FileBlock item={item} />;
     default:
       return item.content ? (
-        <MarkdownBlock content={item.content} headingIdPrefix={anchor ? `${anchor}-` : ""} />
+        <MarkdownBlock
+          content={item.content}
+          headingIdPrefix={anchor ? `${anchor}-` : ""}
+          legacyPrefix={anchor ? `b${position}-` : undefined}
+        />
       ) : null;
   }
 }
@@ -63,7 +69,7 @@ function BlockHeading({ item, standalone, headingLevel, anchor }: BlockHeadingPr
     <>
       <IconComponent className="h-4 w-4 shrink-0" style={{ color: item.itemType.color }} />
       <Heading
-        className={`min-w-0 flex-1 truncate font-mono font-medium text-foreground ${standalone ? "text-base" : "text-sm"}`}
+        className={`min-w-0 flex-1 wrap-anywhere font-mono font-medium text-foreground ${standalone ? "text-base" : "text-sm"}`}
       >
         {item.title}
       </Heading>
@@ -82,22 +88,13 @@ function BlockHeading({ item, standalone, headingLevel, anchor }: BlockHeadingPr
           )}
         </span>
       )}
-      {anchor && (
-        <a
-          href={`#${anchor}`}
-          className="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus:opacity-100"
-          aria-label={`Link to ${item.title}`}
-          title="Link to this block"
-        >
-          <Hash className="h-4 w-4" />
-        </a>
-      )}
+      {anchor && <CopyLink anchor={anchor} label={`Copy link to ${item.title}`} />}
     </>
   );
 }
 
 export default function ItemBlock({ item, position, standalone = false, headingLevel }: ItemBlockProps) {
-  const anchor = !standalone && position !== undefined ? `b${position}` : null;
+  const anchor = !standalone && position !== undefined ? blockAnchor(item.id) : null;
   const copyText = itemCopyText(item);
   const heading = (
     <BlockHeading item={item} standalone={standalone} headingLevel={headingLevel} anchor={anchor} />
@@ -105,13 +102,14 @@ export default function ItemBlock({ item, position, standalone = false, headingL
   const description = item.description && (
     <p className="px-4 pt-3 text-sm text-muted-foreground">{item.description}</p>
   );
-  const body = <BlockBody item={item} anchor={anchor} />;
+  const body = <BlockBody item={item} anchor={anchor} position={position} />;
 
   return (
     <section
       id={anchor ?? undefined}
       className="group scroll-mt-6 overflow-hidden rounded-lg border border-border bg-card"
     >
+      {anchor && <span id={`b${position}`} className="block scroll-mt-6" />}
       {item.itemType.name === "note" ? (
         <NoteView heading={heading} description={description} source={copyText ?? ""}>
           {body}

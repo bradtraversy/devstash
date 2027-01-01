@@ -1,3 +1,4 @@
+import CopyLink from "./copy-link";
 import Link from "next/link";
 import { Download, FileText, Image as ImageIcon } from "lucide-react";
 import { isCopyableType, isTextType } from "@/lib/constants/item-types";
@@ -49,9 +50,12 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
             <span aria-hidden="true">·</span>
             <span>Updated {formatLongDate(item.updatedAt)}</span>
           </p>
-          {isCopyableType(item.itemType.name) && (
-            <SaveButton target={{ kind: "item", shortId: item.shortId }} />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyLink />
+            {isCopyableType(item.itemType.name) && (
+              <SaveButton target={{ kind: "item", shortId: item.shortId }} />
+            )}
+          </div>
         </div>
 
         <ItemBlock item={item} standalone />

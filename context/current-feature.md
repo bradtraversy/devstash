@@ -13,6 +13,7 @@ Not Started
 <!-- Additional context here -->
 
 ## History
+- **Copy permanent links and wrap shared titles** - Shared pages have Copy link controls and wrapping titles. Collection links follow item IDs across reorders and existing position links still resolve. (Completed)
 
 - **Shared Note Markdown** - Shared notes open in Preview with a Source toggle and Copy as Markdown in both views. Each note in a collection switches independently. Verified in Chrome and with npm run verify. (Completed)
 

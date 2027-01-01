@@ -1,3 +1,4 @@
+import CopyLink from "./copy-link";
 import { FileText } from "lucide-react";
 import { publicMarkdownPath } from "@/lib/public/paths";
 import { formatLongDate } from "@/lib/utils/date";
@@ -16,14 +17,15 @@ export default function CollectionHeader({ collection, markdown }: CollectionHea
 
   return (
     <header className="space-y-3">
-      <div className="flex items-start justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{collection.name}</h1>
-        <div className="flex shrink-0 items-center gap-1 pt-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="min-w-0 flex-[1_1_16rem] wrap-anywhere text-3xl font-semibold tracking-tight text-foreground">{collection.name}</h1>
+        <div className="flex flex-wrap items-center gap-1 pt-1">
+          <CopyLink />
           <SaveButton
             target={{ kind: "collection", handle: collection.handle, slug: collection.slug }}
             compact
           />
-          <CopyButton text={markdown} label="Copy as markdown" />
+          <CopyButton text={markdown} label="Copy as Markdown" />
           <a
             href={publicMarkdownPath(collection.handle, collection.slug)}
             className="flex items-center gap-1.5 px-2 text-sm text-muted-foreground hover:text-foreground"
