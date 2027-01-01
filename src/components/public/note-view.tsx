@@ -25,7 +25,7 @@ export default function NoteView({ heading, description, source, children }: Not
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 min-w-24 text-muted-foreground max-sm:min-w-16"
+            className="source-toggle h-7 min-w-24 text-muted-foreground max-sm:min-w-16"
             onClick={() => setShowSource(!showSource)}
             aria-label={action}
             title={action}

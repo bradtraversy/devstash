@@ -1,3 +1,4 @@
+import { BlockToggle } from "./collection-disclosure";
 import CopyLink from "./copy-link";
 import { blockAnchor } from "@/lib/public/links";
 import { Code } from "lucide-react";
@@ -68,6 +69,7 @@ function BlockHeading({ item, standalone, headingLevel, anchor }: BlockHeadingPr
 
   return (
     <>
+      {anchor && <BlockToggle anchor={anchor} title={item.title} />}
       <IconComponent className="h-4 w-4 shrink-0" style={{ color: item.itemType.color }} />
       <Heading
         className={`min-w-0 flex-1 wrap-anywhere font-mono font-medium text-foreground ${standalone ? "text-base" : "text-sm"}`}
@@ -108,7 +110,7 @@ export default function ItemBlock({ item, position, standalone = false, headingL
   return (
     <section
       id={anchor ?? undefined}
-      className="group scroll-mt-6 overflow-hidden rounded-lg border border-border bg-card"
+      className="shared-block group scroll-mt-6 overflow-hidden rounded-lg border border-border bg-card"
     >
       {anchor && <span id={`b${position}`} className="block scroll-mt-6" />}
       {item.itemType.name === "note" ? (
@@ -117,7 +119,7 @@ export default function ItemBlock({ item, position, standalone = false, headingL
         </NoteView>
       ) : (
         <>
-          <header className="flex items-center gap-3 border-b border-border px-4 py-2">
+          <header className="flex items-center gap-1 sm:gap-3 border-b border-border px-4 py-2">
             {heading}
             {copyText !== null && <CopyButton text={copyText} />}
           </header>
