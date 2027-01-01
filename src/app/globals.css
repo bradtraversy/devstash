@@ -275,3 +275,13 @@
     border-color: #d4d4d8;
   }
 }
+
+.shared-reader:has([data-reading]) > div {
+  max-width: 72rem;
+  padding-bottom: 5rem;
+
+  .prose {
+    max-width: 78ch;
+    margin-inline: auto;
+  }
+}

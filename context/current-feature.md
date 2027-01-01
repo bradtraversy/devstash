@@ -13,6 +13,7 @@ Not Started
 <!-- Additional context here -->
 
 ## History
+- **Add fullscreen reading to shared pages** - Fullscreen reading widens shared pages while keeping paragraphs readable. Browsers without fullscreen expand the page in the tab. Escape or the exit control restores the normal layout. (Completed)
 - **Switch shared pages between light and dark themes** - Readers can switch shared pages between dark and light, including highlighted code. The browser remembers the choice when storage is available. (Completed)
 - **Save individual resources from shared collections** - Readers can save just one visible text item or link as a private copy. Sign-in resumes the selected save, and concurrent individual saves respect the remaining item limit. (Completed)
 - **Download shared source files and collection archives** - Download text resources in their source formats or get a collection as Markdown or a numbered ZIP. Uploaded files retain their public name and size only. PNG downloads are labeled separately. (Completed)
