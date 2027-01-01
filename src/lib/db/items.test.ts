@@ -1,3 +1,4 @@
+import { ItemLimitError } from '@/lib/db/errors';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   getItemById,
@@ -45,6 +46,7 @@ vi.mock('@/lib/prisma', () => {
       deleteMany: vi.fn(),
       createMany: vi.fn(),
     },
+    $queryRaw: vi.fn(),
     $transaction: vi.fn(),
   };
   // Interactive transactions run the callback against the same mocked client.
@@ -380,6 +382,17 @@ describe('createItem collection membership', () => {
     language: 'typescript',
     tags: [],
   };
+
+  it('locks the viewer and checks capacity before inserting a capped save', async () => {
+    vi.mocked(prisma.item.count).mockResolvedValueOnce(50);
+    await expect(createItem('user-1', payload, 50)).rejects.toBeInstanceOf(ItemLimitError);
+    const [sql, viewer] = vi.mocked(prisma.$queryRaw).mock.calls[0];
+    expect(String(sql)).toContain('FOR UPDATE');
+    expect(viewer).toBe('user-1');
+    expect(prisma.$queryRaw).toHaveBeenCalledBefore(vi.mocked(prisma.item.count));
+    expect(prisma.item.count).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    expect(mockItemCreate).not.toHaveBeenCalled();
+  });
 
   it('refuses to create into a collection the caller does not own', async () => {
     mockCollectionFindMany.mockResolvedValue([] as never);

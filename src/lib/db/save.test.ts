@@ -1,3 +1,4 @@
+import { ItemLimitError } from '@/lib/db/errors';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/prisma', () => {
@@ -75,7 +76,7 @@ describe('copySharedItem', () => {
   it('reads the source with the public page filter: shared, owner with a handle', async () => {
     mockItemFindFirst.mockResolvedValue(null);
 
-    await copySharedItem('viewer', 'abc12345', true);
+    await copySharedItem('viewer', 'abc12345', 50);
 
     expect(mockItemFindFirst.mock.calls[0][0]!.where).toEqual({
       shortId: 'abc12345',
@@ -86,26 +87,26 @@ describe('copySharedItem', () => {
 
   it('reports the cap only after the source checks pass', async () => {
     mockItemFindFirst.mockResolvedValueOnce({ ...sourceItem, userId: 'viewer' } as never);
-    expect(await copySharedItem('viewer', 'abc12345', false)).toEqual({ status: 'own' });
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'own' });
 
     mockItemFindFirst.mockResolvedValueOnce({ ...fileItem, userId: 'owner' } as never);
-    expect(await copySharedItem('viewer', 'abc12345', false)).toEqual({ status: 'unsupported' });
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'unsupported' });
 
     mockItemFindFirst.mockResolvedValueOnce({ ...sourceItem, userId: 'owner' } as never);
-    expect(await copySharedItem('viewer', 'abc12345', false)).toEqual({ status: 'limit' });
-
-    expect(mockCreateItem).not.toHaveBeenCalled();
+    mockCreateItem.mockRejectedValueOnce(new ItemLimitError());
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'limit' });
+    expect(mockCreateItem).toHaveBeenCalledTimes(1);
   });
 
   it('reports not-found, own, and unsupported without creating anything', async () => {
     mockItemFindFirst.mockResolvedValueOnce(null);
-    expect(await copySharedItem('viewer', 'abc12345', true)).toEqual({ status: 'not-found' });
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'not-found' });
 
     mockItemFindFirst.mockResolvedValueOnce({ ...sourceItem, userId: 'viewer' } as never);
-    expect(await copySharedItem('viewer', 'abc12345', true)).toEqual({ status: 'own' });
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'own' });
 
     mockItemFindFirst.mockResolvedValueOnce({ ...fileItem, userId: 'owner' } as never);
-    expect(await copySharedItem('viewer', 'abc12345', true)).toEqual({ status: 'unsupported' });
+    expect(await copySharedItem('viewer', 'abc12345', 50)).toEqual({ status: 'unsupported' });
 
     expect(mockCreateItem).not.toHaveBeenCalled();
   });
@@ -114,7 +115,7 @@ describe('copySharedItem', () => {
     mockItemFindFirst.mockResolvedValue({ ...sourceItem, userId: 'owner' } as never);
     mockCreateItem.mockResolvedValue({ id: 'copy-1', itemType: { name: 'snippet' } } as never);
 
-    const result = await copySharedItem('viewer', 'abc12345', true);
+    const result = await copySharedItem('viewer', 'abc12345', 50);
 
     expect(mockCreateItem).toHaveBeenCalledWith('viewer', {
       typeName: 'snippet',
@@ -124,7 +125,7 @@ describe('copySharedItem', () => {
       url: null,
       language: 'typescript',
       tags: ['react', 'auth'],
-    });
+    }, 50);
     expect(result).toEqual({ status: 'saved', itemId: 'copy-1', typeName: 'snippet' });
   });
 
@@ -132,7 +133,7 @@ describe('copySharedItem', () => {
     mockItemFindFirst.mockResolvedValue({ ...sourceItem, userId: 'owner' } as never);
     mockCreateItem.mockResolvedValue(null);
 
-    await expect(copySharedItem('viewer', 'abc12345', true)).rejects.toThrow('snippet');
+    await expect(copySharedItem('viewer', 'abc12345', 50)).rejects.toThrow('snippet');
   });
 });
 
@@ -282,5 +283,39 @@ describe('copySharedCollection', () => {
     mockItemTypeFindMany.mockResolvedValue([{ id: 'type-snippet', name: 'snippet' }] as never);
 
     await expect(copySharedCollection('viewer', 'brad', 'react-hooks')).rejects.toThrow('command');
+  });
+});
+
+describe('collection member access', () => {
+  const reference = { handle: 'sam', slug: 'kit', itemId: 'lesson' };
+  const collection = { id: 'kit-id', userId: 'owner', items: [{ itemId: 'lesson' }] };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('only reads an item on the shared page, with membership and owner rechecked', async () => {
+    mockCollectionFindFirst.mockResolvedValueOnce(collection as never);
+    mockItemFindFirst.mockResolvedValueOnce({ ...sourceItem, userId: 'owner' } as never);
+    mockCreateItem.mockResolvedValueOnce({ id: 'new', itemType: { name: 'snippet' } } as never);
+    expect(await copySharedItem('viewer', reference, 50)).toMatchObject({ status: 'saved', itemId: 'new' });
+    const shared = { user: { handle: 'sam' }, slug: 'kit', visibility: { not: 'PRIVATE' } };
+    expect(mockCollectionFindFirst.mock.calls[0][0]).toMatchObject({
+      where: shared, select: { items: { take: 200, orderBy: [{ position: 'asc' }] } },
+    });
+    expect(mockItemFindFirst.mock.calls[0][0]?.where).toEqual({
+      id: 'lesson', userId: 'owner', collections: { some: { collectionId: 'kit-id', collection: shared } },
+    });
+    expect(mockCreateItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a missing collection, nonmember, or item removed during the read', async () => {
+    mockCollectionFindFirst.mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...collection, items: [] } as never)
+      .mockResolvedValueOnce(collection as never);
+    mockItemFindFirst.mockResolvedValueOnce(null);
+    for (let i = 0; i < 3; i++) {
+      expect(await copySharedItem('viewer', reference, 50)).toEqual({ status: 'not-found' });
+    }
+    expect(mockItemFindFirst).toHaveBeenCalledTimes(1);
+    expect(mockCreateItem).not.toHaveBeenCalled();
   });
 });

@@ -74,17 +74,16 @@ describe('saveSharedItem', () => {
     expect(mockCopySharedItem).not.toHaveBeenCalled();
 
     await saveSharedItem({ shortId: ' ABC12345 ' });
-    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', 'abc12345', true);
+    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', 'abc12345', 50);
   });
 
-  it('passes the cap result through and reports the limit with the upgrade message', async () => {
+  it('passes the item cap through and reports the limit with the upgrade message', async () => {
     signIn();
-    mockGetUserUsage.mockResolvedValue({ ...freeUsage, canCreateItem: false });
     mockCopySharedItem.mockResolvedValue({ status: 'limit' });
 
     const result = await saveSharedItem({ shortId: 'abc12345' });
 
-    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', 'abc12345', false);
+    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', 'abc12345', 50);
     expect(result).toEqual({
       success: false,
       error: 'You have reached the free tier limit of 50 items. Upgrade to Pro for unlimited items.',
@@ -113,14 +112,12 @@ describe('saveSharedItem', () => {
       success: true,
       data: { itemId: 'copy-1', typeName: 'command' },
     });
+    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', 'abc12345', Infinity);
   });
 
-  it('reports a failure in the usage read or the copy without leaking the error', async () => {
+  it('reports a copy failure without leaking the error', async () => {
     signIn();
     const spy = silenceErrors();
-
-    mockGetUserUsage.mockRejectedValueOnce(new Error('db down'));
-    expect(await saveSharedItem({ shortId: 'abc12345' })).toEqual({ success: false, error: 'Failed to save item' });
 
     mockCopySharedItem.mockRejectedValueOnce(new Error('db down'));
     expect(await saveSharedItem({ shortId: 'abc12345' })).toEqual({ success: false, error: 'Failed to save item' });
@@ -265,5 +262,26 @@ describe('saveSharedCollection', () => {
     expect(await saveSharedCollection(input)).toEqual({ success: false, error: 'Failed to save collection' });
 
     spy.mockRestore();
+  });
+});
+
+describe('save one collection item', () => {
+  const member = { handle: 'Sam', slug: 'Kit', itemId: 'lesson' };
+
+  it('requires sign-in and rejects ambiguous references', async () => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(null);
+    expect((await saveSharedItem(member)).error).toBe('Unauthorized');
+    signIn();
+    expect((await saveSharedItem({ ...member, shortId: 'abc12345' })).error).toBe('Validation failed');
+    expect((await saveSharedItem({ ...member, itemId: '' })).success).toBe(false);
+    expect(mockCopySharedItem).not.toHaveBeenCalled();
+  });
+
+  it('passes the normalized collection and signed-in viewer through the item limit check', async () => {
+    signIn();
+    mockCopySharedItem.mockResolvedValueOnce({ status: 'limit' });
+    expect((await saveSharedItem(member)).success).toBe(false);
+    expect(mockCopySharedItem).toHaveBeenCalledWith('viewer', { handle: 'sam', slug: 'kit', itemId: 'lesson' }, 50);
   });
 });

@@ -6,10 +6,12 @@ import { BookmarkPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { saveSharedCollection, saveSharedItem } from "@/actions/save";
+import { blockAnchor } from "@/lib/public/links";
 import { UNAUTHORIZED_ERROR } from "@/lib/constants/action-errors";
 
 export type SaveTarget =
   | { kind: "item"; shortId: string }
+  | { kind: "member"; handle: string; slug: string; itemId: string }
   | { kind: "collection"; handle: string; slug: string };
 
 interface SaveButtonProps {
@@ -23,14 +25,22 @@ const LABEL = "Save to your stash";
 // Set on the return URL from sign-in so the save the viewer started finishes without a second click.
 const SAVE_QUERY = "save";
 
+// Match each sign-in return to a short-lived intent, including when session storage is full.
+function memberIntent(pathname: string, key: string, nonce: string) {
+  return `__Host-ds-save-${nonce}=${encodeURIComponent(pathname + "#" + key)}`;
+}
+
 interface Outcome {
   message: string;
   href: string;
 }
 
 async function runSave(target: SaveTarget): Promise<{ error: string } | Outcome> {
-  if (target.kind === "item") {
-    const result = await saveSharedItem({ shortId: target.shortId });
+  if (target.kind !== "collection") {
+    const result = await saveSharedItem(target.kind === "item"
+      ? { shortId: target.shortId }
+      : { handle: target.handle, slug: target.slug, itemId: target.itemId }
+    );
     if (!result.success || !result.data) {
       return { error: result.error ?? "Failed to save item" };
     }
@@ -55,6 +65,8 @@ export default function SaveButton({ target, compact = false }: SaveButtonProps)
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const resumed = useRef(false);
+  const key = target.kind === "member" ? blockAnchor(target.itemId) : "1";
+  const label = target.kind === "member" ? "Save item" : LABEL;
 
   // A resumed save that finds no session stays quiet: the viewer came back without signing in.
   const save = useCallback((resume: boolean) => {
@@ -64,7 +76,12 @@ export default function SaveButton({ target, compact = false }: SaveButtonProps)
       if ("error" in outcome) {
         if (outcome.error === UNAUTHORIZED_ERROR) {
           if (resume) return;
-          const returnTo = `${pathname}?${SAVE_QUERY}=1`;
+          let returnTo = `${pathname}?${SAVE_QUERY}=${encodeURIComponent(key)}`;
+          if (target.kind === "member") {
+            const nonce = crypto.randomUUID();
+            document.cookie = `${memberIntent(pathname, key, nonce)}; Path=/; Max-Age=600; SameSite=Lax; Secure`;
+            returnTo += `&intent=${nonce}`;
+          }
           router.push(`/sign-in?callbackUrl=${encodeURIComponent(returnTo)}`);
           return;
         }
@@ -76,12 +93,20 @@ export default function SaveButton({ target, compact = false }: SaveButtonProps)
         action: { label: "Open", onClick: () => router.push(outcome.href) },
       });
     });
-  }, [pathname, router, target]);
+  }, [key, pathname, router, target]);
 
   useEffect(() => {
     if (resumed.current) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get(SAVE_QUERY) !== "1") return;
+    if (params.get(SAVE_QUERY) !== key) return;
+    if (target.kind === "member") {
+      const nonce = params.get("intent");
+      if (!nonce || !/^[a-f0-9-]{36}$/.test(nonce)) return;
+      const expected = memberIntent(pathname, key, nonce);
+      if (!document.cookie.split("; ").includes(expected)) return;
+      document.cookie = `__Host-ds-save-${nonce}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
+      params.delete("intent");
+    }
 
     resumed.current = true;
     params.delete(SAVE_QUERY);
@@ -92,7 +117,7 @@ export default function SaveButton({ target, compact = false }: SaveButtonProps)
       `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
     );
     save(true);
-  }, [save]);
+  }, [key, pathname, save, target.kind]);
 
   return (
     <Button
@@ -101,11 +126,11 @@ export default function SaveButton({ target, compact = false }: SaveButtonProps)
       className={compact ? "h-7" : undefined}
       onClick={() => save(false)}
       disabled={pending}
-      aria-label={LABEL}
-      title={LABEL}
+      aria-label={label}
+      title={label}
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookmarkPlus className="h-4 w-4" />}
-      {compact ? <span className="hidden sm:inline">Save</span> : LABEL}
+      {compact ? <span className="hidden sm:inline">Save</span> : label}
     </Button>
   );
 }

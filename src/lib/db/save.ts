@@ -1,8 +1,9 @@
+import { PUBLIC_PAGE_ITEM_LIMIT } from '@/lib/constants/pagination';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
 import { COLLECTION_ITEM_ORDER, createItem, freeShortId } from '@/lib/db/items';
 import { insertCollectionTx } from '@/lib/db/collections';
-import { isUniqueViolation } from '@/lib/db/errors';
+import { ItemLimitError, isUniqueViolation } from '@/lib/db/errors';
 import { isCopyableType } from '@/lib/constants/item-types';
 
 // Every source read in this module carries the public page's filter: shared, and an owner with a handle.
@@ -48,41 +49,72 @@ export function countCopyableItems(typeNames: string[]): number {
   return typeNames.filter(isCopyableType).length;
 }
 
-/**
- * Copies a shared item into the user's stash as a private item with a fresh short id. `canCreate`
- * is the caller's cap check, applied after the source checks so a dead link or the owner's own
- * item gets its own message rather than the upgrade one.
- */
-export async function copySharedItem(
-  userId: string,
-  shortId: string,
-  canCreate: boolean
-): Promise<SaveItemResult> {
-  const source = await prisma.item.findFirst({
-    where: { shortId, visibility: SHARED, user: WITH_HANDLE },
+interface CollectionSource {
+  handle: string;
+  slug: string;
+  itemId: string;
+}
+
+async function readCollectionItem({ handle, slug, itemId }: CollectionSource) {
+  const shared = { slug, visibility: SHARED, user: { handle } };
+  const collection = await prisma.collection.findFirst({
+    where: shared,
+    select: {
+      id: true,
+      userId: true,
+      items: { orderBy: COLLECTION_ITEM_ORDER, take: PUBLIC_PAGE_ITEM_LIMIT, select: { itemId: true } },
+    },
+  });
+  if (!collection?.items.some((entry) => entry.itemId === itemId)) return null;
+
+  // Recheck membership and visibility when reading the content, even for a private item.
+  return prisma.item.findFirst({
+    where: {
+      id: itemId,
+      userId: collection.userId,
+      collections: { some: { collectionId: collection.id, collection: shared } },
+    },
     select: { ...SOURCE_ITEM_SELECT, userId: true },
   });
+}
+
+/** The private copy gets a fresh short ID. Capacity is checked inside the insert transaction. */
+export async function copySharedItem(
+  userId: string,
+  reference: string | CollectionSource,
+  itemLimit: number
+): Promise<SaveItemResult> {
+  const source = typeof reference === 'string'
+    ? await prisma.item.findFirst({
+        where: { shortId: reference, visibility: SHARED, user: WITH_HANDLE },
+        select: { ...SOURCE_ITEM_SELECT, userId: true },
+      })
+    : await readCollectionItem(reference);
 
   if (!source) return { status: 'not-found' };
   if (source.userId === userId) return { status: 'own' };
 
   const typeName = source.itemType.name;
   if (!isCopyableType(typeName)) return { status: 'unsupported' };
-  if (!canCreate) return { status: 'limit' };
 
-  const created = await createItem(userId, {
-    typeName,
-    title: source.title,
-    description: source.description,
-    content: source.content,
-    url: source.url,
-    language: source.language,
-    tags: source.tags.map((tag) => tag.name),
-  });
+  try {
+    const created = await createItem(userId, {
+      typeName,
+      title: source.title,
+      description: source.description,
+      content: source.content,
+      url: source.url,
+      language: source.language,
+      tags: source.tags.map((tag) => tag.name),
+    }, itemLimit);
 
-  if (!created) throw new Error(`System item type ${typeName} is missing`);
+    if (!created) throw new Error(`System item type ${typeName} is missing`);
 
-  return { status: 'saved', itemId: created.id, typeName: created.itemType.name };
+    return { status: 'saved', itemId: created.id, typeName: created.itemType.name };
+  } catch (error) {
+    if (error instanceof ItemLimitError) return { status: 'limit' };
+    throw error;
+  }
 }
 
 /** Who owns a shared collection and how many items a save of it would create, or null when it is not shared. */
