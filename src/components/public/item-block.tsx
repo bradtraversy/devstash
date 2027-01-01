@@ -19,6 +19,7 @@ interface ItemBlockProps {
   position?: number;
   /** The block is the whole page: the title is the h1 and there is no anchor. */
   standalone?: boolean;
+  lineLinks?: boolean;
   /** Overrides the title's heading level where the block sits inside another page's outline. */
   headingLevel?: "h1" | "h2" | "h3" | "h4";
 }
@@ -34,10 +35,20 @@ function labelFor(item: PublicItem): string | null {
   }
 }
 
-function BlockBody({ item, anchor, position }: Pick<ItemBlockProps, "item" | "position"> & { anchor: string | null }) {
+interface BlockBodyProps extends Pick<ItemBlockProps, "item" | "position" | "lineLinks"> {
+  anchor: string | null;
+}
+
+function BlockBody({ item, anchor, position, lineLinks }: BlockBodyProps) {
   switch (item.itemType.name) {
     case "snippet":
-      return <CodeBlock code={item.content ?? ""} language={item.language} />;
+      return (
+        <CodeBlock
+          code={item.content ?? ""}
+          language={item.language}
+          linePrefix={lineLinks ? (anchor ? `${anchor}-` : "") : undefined}
+        />
+      );
     case "command":
       return <CodeBlock code={item.content ?? ""} language={COMMAND_LANGUAGE} />;
     case "link":
@@ -96,7 +107,7 @@ function BlockHeading({ item, standalone, headingLevel, anchor }: BlockHeadingPr
   );
 }
 
-export default function ItemBlock({ item, position, standalone = false, headingLevel }: ItemBlockProps) {
+export default function ItemBlock({ item, position, standalone = false, headingLevel, lineLinks }: ItemBlockProps) {
   const anchor = !standalone && position !== undefined ? blockAnchor(item.id) : null;
   const copyText = itemCopyText(item);
   const heading = (
@@ -105,7 +116,7 @@ export default function ItemBlock({ item, position, standalone = false, headingL
   const description = item.description && (
     <p className="px-4 pt-3 text-sm text-muted-foreground">{item.description}</p>
   );
-  const body = <BlockBody item={item} anchor={anchor} position={position} />;
+  const body = <BlockBody item={item} anchor={anchor} position={position} lineLinks={lineLinks} />;
 
   return (
     <section

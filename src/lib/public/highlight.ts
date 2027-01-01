@@ -1,4 +1,4 @@
-import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
+import { createHighlighterCore, type HighlighterCore, type ShikiTransformer } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { shikiLanguage } from '@/lib/languages';
 
@@ -80,13 +80,37 @@ async function prepare(languageId: string | null | undefined) {
   return { highlighter, lang: lang ?? 'text' };
 }
 
+function numberedLines(prefix: string): ShikiTransformer {
+  return {
+    line(node, number) {
+      const id = `${prefix}L${number}`;
+      node.properties.id = id;
+      node.children.unshift({
+        type: 'element',
+        tagName: 'a',
+        properties: {
+          href: `#${id}`,
+          ariaLabel: `Link to line ${number}`,
+          dataLine: number,
+        },
+        children: [],
+      });
+    },
+  };
+}
+
 /** HTML for one code block. Unknown, missing, and plaintext languages render as text through the same pipeline. */
 export async function highlightCode(
   code: string,
-  languageId: string | null | undefined
+  languageId: string | null | undefined,
+  linePrefix?: string
 ): Promise<string> {
   const { highlighter, lang } = await prepare(languageId);
-  return highlighter.codeToHtml(code, { lang, theme: HIGHLIGHT_THEME });
+  return highlighter.codeToHtml(code, {
+    lang,
+    theme: HIGHLIGHT_THEME,
+    transformers: linePrefix === undefined ? [] : [numberedLines(linePrefix)],
+  });
 }
 
 export interface HighlightedToken {

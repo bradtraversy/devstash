@@ -4,10 +4,11 @@ import { SHIKI_HTML_CLASS } from "./code-fence";
 interface CodeBlockProps {
   code: string;
   language: string | null;
+  linePrefix?: string;
 }
 
-export default async function CodeBlock({ code, language }: CodeBlockProps) {
-  const html = await highlightCode(code, language);
+export default async function CodeBlock({ code, language, linePrefix }: CodeBlockProps) {
+  const html = await highlightCode(code, language, linePrefix);
 
   return (
     <div
