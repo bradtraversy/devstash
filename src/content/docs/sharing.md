@@ -23,6 +23,10 @@ There are a few ways to get a link:
 
 The link looks like `devstash.io/s/abc12345`. Stop sharing and the link stops working; share the item again and the same link comes back.
 
+## Reading shared pages
+
+The sun or moon switches between light and dark. Choose **Read fullscreen** for more room, then press Escape or use the button in the lower right to exit. Browsers that block fullscreen keep the expanded view in the tab. In a collection, use the chevrons to fold individual items or choose **Collapse all** to scan the titles.
+
 ## Link formats
 
 Every shared text item is available in more than one shape:

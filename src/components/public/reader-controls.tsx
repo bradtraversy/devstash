@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CopyLink from "./copy-link";
+import FullscreenButton from "./fullscreen-button";
 
 const THEME_KEY = "devstash:reader-theme";
 
@@ -41,6 +42,7 @@ export default function ReaderControls() {
       <Button variant="ghost" size="icon-sm" title={label} aria-label={label} onClick={switchTheme}>
         {light ? <Moon /> : <Sun />}
       </Button>
+      <FullscreenButton />
       <CopyLink />
     </div>
   );
