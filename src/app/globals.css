@@ -4,6 +4,8 @@
 
 @custom-variant dark (&:is(.dark, .dark *));
 
+@custom-variant reader-dark (&:not(.shared-reader:has([data-reader-theme="light"]) *));
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -45,7 +47,8 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
+:root,
+:where(.shared-reader:has([data-reader-theme="light"])) {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -247,5 +250,28 @@
       color: white;
       text-decoration: underline;
     }
+  }
+}
+
+.shared-reader:has([data-reader-theme="light"]) {
+  color-scheme: light;
+  --muted-foreground: oklch(0.45 0 0);
+
+  &, * {
+    scrollbar-color: rgb(0 0 0 / 25%) transparent;
+  }
+
+  .shiki {
+    background-color: var(--shiki-light-bg) !important;
+    color: var(--shiki-light) !important;
+  }
+
+  .shiki span[style] {
+    color: var(--shiki-light) !important;
+  }
+
+  .shiki .line[id] a[data-line] {
+    color: #52525b;
+    border-color: #d4d4d8;
   }
 }

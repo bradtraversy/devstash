@@ -29,7 +29,7 @@ describe('highlightCode', () => {
   it('highlights every registry language with the JavaScript engine', async () => {
     for (const id of Object.keys(SHIKI_LANGUAGES)) {
       const html = await highlightCode('x = 1', id);
-      expect(html, id).toContain('<pre class="shiki dark-plus"');
+      expect(html, id).toContain('<pre class="shiki shiki-themes dark-plus light-plus"');
       expect(html, id).toContain('x');
     }
   }, 60_000);
@@ -40,10 +40,17 @@ describe('highlightCode', () => {
     const plain = await highlightCode('hello', 'plaintext');
 
     for (const html of [unknown, missing, plain]) {
-      expect(html).toContain('<pre class="shiki dark-plus"');
+      expect(html).toContain('<pre class="shiki shiki-themes dark-plus light-plus"');
       expect(html).toContain('hello');
       expect(html).not.toContain('style="color');
     }
+  });
+
+  it('provides light and dark token colors without duplicating code', async () => {
+    const html = await highlightCode('const uniqueName = 1;', 'javascript');
+    expect(html).toContain('--shiki-light-bg:');
+    expect(html).toMatch(/color:#[0-9A-F]+;--shiki-light:#[0-9A-F]+/i);
+    expect(html.match(/uniqueName/g)).toHaveLength(1);
   });
 
   it('escapes markup inside the code', async () => {
