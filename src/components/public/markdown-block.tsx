@@ -1,3 +1,4 @@
+import Contents from "./contents";
 import { isValidElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -12,6 +13,7 @@ interface MarkdownBlockProps {
   /** Keeps heading ids unique when several blocks share a page, e.g. `b3-`. */
   headingIdPrefix?: string;
   legacyPrefix?: string;
+  includeContents?: boolean;
 }
 
 type CodeProps = { className?: string; children?: ReactNode };
@@ -69,8 +71,8 @@ function anchoredHeading(Tag: HeadingTag, prefix: string, legacyPrefix?: string)
   };
 }
 
-export default function MarkdownBlock({ content, headingIdPrefix = "", legacyPrefix }: MarkdownBlockProps) {
-  const components: Components = { pre: FencedPre };
+export default function MarkdownBlock({ content, headingIdPrefix = "", legacyPrefix, includeContents = false }: MarkdownBlockProps) {
+  const components: Components = { pre: FencedPre, nav: Contents };
   for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6"] as const) {
     components[tag] = anchoredHeading(tag, headingIdPrefix, legacyPrefix);
   }
@@ -78,7 +80,7 @@ export default function MarkdownBlock({ content, headingIdPrefix = "", legacyPre
     <div className="prose prose-invert max-w-none p-4">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeHeadingIds, headingIdPrefix]]}
+        rehypePlugins={[[rehypeHeadingIds, headingIdPrefix, includeContents]]}
         components={components}
       >
         {content}

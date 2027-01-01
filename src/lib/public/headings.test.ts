@@ -112,3 +112,25 @@ describe('rehypeHeadingIds', () => {
     expect(second.properties).toEqual({ id: 'setup' });
   });
 });
+
+describe('note contents', () => {
+  it('links to the rendered IDs including repeated headings and skips footnotes and code', () => {
+    const tree: TestNode = { type: 'root', children: [
+      element('h2', [text('Install')]),
+      element('pre', [text('## example')]),
+      element('h2', [element('code', [text('Install')])]),
+      element('h3', [text('Résumé')]),
+      element('h2', [text('Footnotes')], { id: 'footnote-label' }),
+    ] };
+    rehypeHeadingIds('', true)(tree);
+    const nav = tree.children?.[0];
+    expect(nav?.tagName).toBe('nav');
+    expect(nav?.children?.map((a) => a.properties?.href)).toEqual(['#install', '#install-1', '#résumé']);
+  });
+
+  it('omits the contents for short notes', () => {
+    const tree = { type: 'root', children: [element('h1', [text('Only')])] };
+    rehypeHeadingIds('', true)(tree);
+    expect(tree.children).toHaveLength(1);
+  });
+});

@@ -23,6 +23,7 @@ Common short names work too, such as `sh`, `js`, `ts`, `py`, and `yml`. A fence 
 
 On the shared page:
 
+- Open **Contents** to jump between headings in a standalone note with three or more headings. Shared collections list their items in **Contents** instead.
 - Every code block has a header with its language and its own **Copy** button. Shell blocks drop a leading `$ ` from each line when copied.
 - Every heading gets a link. Hover a heading and click the `#` to get a URL that jumps straight to that section, like `/s/abc12345#install`.
 - Choose **Source** to see the Markdown and **Preview** to switch back. Each note in a shared collection has its own toggle.

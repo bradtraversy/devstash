@@ -13,6 +13,7 @@ Not Started
 <!-- Additional context here -->
 
 ## History
+- **Add collapsible contents to collections and long notes** - Readers can jump to items in a collection or to headings in notes with three or more headings. The index uses the same IDs as the rendered content. (Completed)
 - **Copy permanent links and wrap shared titles** - Shared pages have Copy link controls and wrapping titles. Collection links follow item IDs across reorders and existing position links still resolve. (Completed)
 
 - **Shared Note Markdown** - Shared notes open in Preview with a Source toggle and Copy as Markdown in both views. Each note in a collection switches independently. Verified in Chrome and with npm run verify. (Completed)

@@ -1,3 +1,5 @@
+import Contents from "./contents";
+import { blockAnchor } from "@/lib/public/links";
 import Link from "next/link";
 import { PUBLIC_PAGE_ITEM_LIMIT } from "@/lib/constants/pagination";
 import { collectionToMarkdown } from "@/lib/public/markdown";
@@ -18,6 +20,17 @@ export default function PublicCollectionView({ collection }: PublicCollectionVie
     <main className="min-h-screen bg-background">
       <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
         <CollectionHeader collection={collection} markdown={markdown} />
+
+        {collection.items.length > 1 && (
+          <Contents>
+            {collection.items.map((item, index) => (
+              <a key={item.id} href={`#${blockAnchor(item.id)}`}>
+                <span className="mr-2 font-mono text-xs">{index + 1}.</span>
+                {item.title}
+              </a>
+            ))}
+          </Contents>
+        )}
 
         {collection.items.length > 0 ? (
           <div className="space-y-4">

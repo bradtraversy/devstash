@@ -49,6 +49,7 @@ function BlockBody({ item, anchor, position }: Pick<ItemBlockProps, "item" | "po
       return item.content ? (
         <MarkdownBlock
           content={item.content}
+          includeContents={!anchor && item.itemType.name === "note"}
           headingIdPrefix={anchor ? `${anchor}-` : ""}
           legacyPrefix={anchor ? `b${position}-` : undefined}
         />
