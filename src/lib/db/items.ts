@@ -5,7 +5,7 @@ import type { HomeFilter } from '@/lib/home';
 import type { FavoriteItemSort } from '@/lib/favorites-sort';
 import { DEFAULT_PAGE_SIZE } from '@/lib/page-size';
 import { generateShortId, SHORT_ID_PATTERN } from '@/lib/short-id';
-import { isRecordNotFound, isUniqueViolation } from '@/lib/db/errors';
+import { ItemLimitError, isRecordNotFound, isUniqueViolation } from '@/lib/db/errors';
 import { ensureUserHandle, retryOnHandleCollision } from '@/lib/db/users';
 
 /** Display order of a collection's items; the reorder in collections.ts walks the same order. */
@@ -815,7 +815,8 @@ export async function toggleItemPin(
 
 export async function createItem(
   userId: string,
-  data: CreateItemData
+  data: CreateItemData,
+  itemLimit = Infinity
 ): Promise<ItemDetail | null> {
   // Look up the item type
   const itemType = await prisma.itemType.findFirst({
@@ -842,6 +843,11 @@ export async function createItem(
 
   const insert = () =>
     prisma.$transaction(async (tx) => {
+      if (Number.isFinite(itemLimit)) {
+        // Concurrent saves for the same viewer must count after the previous insert commits.
+        await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+        if (await tx.item.count({ where: { userId } }) >= itemLimit) throw new ItemLimitError();
+      }
       const collectionIds = await resolveOwnedCollectionIds(tx, userId, data.collectionIds ?? []);
       const positions = await appendPositions(tx, collectionIds);
       const shortId = await freeShortId(tx);

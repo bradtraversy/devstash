@@ -57,6 +57,6 @@ On a public item or collection page, the @handle links to the profile. **View pr
 
 ## Save to your stash
 
-Anyone viewing a shared item or collection can click **Save to your stash** to copy it into their own account as private items. They sign in first if they need to. Saving a collection copies its items in order; collections with more than 200 items cannot be saved yet.
+Anyone viewing a shared item or collection can click **Save to your stash** to copy it into their own account as private items. They sign in first if they need to. Choose **Save item** beneath an individual snippet, note, command, prompt or link to keep just that resource. Saving a collection copies its items in order; collections with more than 200 items cannot be saved yet.
 
 Collections have their own readable links; see [Collections](/docs/collections).

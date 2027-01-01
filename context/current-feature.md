@@ -13,6 +13,7 @@ Not Started
 <!-- Additional context here -->
 
 ## History
+- **Save individual resources from shared collections** - Readers can save just one visible text item or link as a private copy. Sign-in resumes the selected save, and concurrent individual saves respect the remaining item limit. (Completed)
 - **Download shared source files and collection archives** - Download text resources in their source formats or get a collection as Markdown or a numbered ZIP. Uploaded files retain their public name and size only. PNG downloads are labeled separately. (Completed)
 - **Link to numbered lines in shared snippets** - Clickable numbers highlight and link to snippet lines on standalone and collection pages. Copying preserves the original code. (Completed)
 - **Expand and collapse shared collection items** - Readers can fold individual items or the entire collection. Contents links reopen the selected block without disturbing other items. (Completed)

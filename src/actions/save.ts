@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { SHORT_ID_PATTERN } from '@/lib/short-id';
 import { normalizePublicSegment } from '@/lib/public/paths';
 import { parseZodErrors } from '@/lib/validation';
+import { isProUser } from '@/lib/plans';
 import { getUserUsage } from '@/lib/usage';
 import {
   collectionLimitError,
   collectionSaveError,
   itemLimitError,
+  maxItems,
   SAVE_COLLECTION_ITEM_LIMIT,
 } from '@/lib/constants/limits';
 import { getAuthedSession, type ActionResult } from '@/lib/action-utils';
@@ -22,12 +24,6 @@ const OWN_ERROR = 'This is already in your stash';
 const COLLECTION_GONE_ERROR = 'This collection is no longer shared';
 const COLLECTION_EMPTY_ERROR = 'This collection has nothing that can be saved yet';
 
-const saveItemSchema = z.object({
-  shortId: z.string().trim().toLowerCase().regex(SHORT_ID_PATTERN, 'Invalid link'),
-});
-
-export type SaveItemInput = z.infer<typeof saveItemSchema>;
-
 const segmentSchema = z.string().transform((value, ctx) => {
   const normalized = normalizePublicSegment(value);
   if (!normalized) {
@@ -38,6 +34,13 @@ const segmentSchema = z.string().transform((value, ctx) => {
 });
 
 const saveCollectionSchema = z.object({ handle: segmentSchema, slug: segmentSchema });
+
+const saveItemSchema = z.union([
+  z.strictObject({ shortId: z.string().trim().toLowerCase().regex(SHORT_ID_PATTERN, 'Invalid link') }),
+  saveCollectionSchema.extend({ itemId: z.string().min(1).max(128) }).strict(),
+]);
+
+export type SaveItemInput = z.input<typeof saveItemSchema>;
 
 export type SaveCollectionInput = z.input<typeof saveCollectionSchema>;
 
@@ -62,8 +65,9 @@ export async function saveSharedItem(input: SaveItemInput): Promise<ActionResult
   }
 
   try {
-    const usage = await getUserUsage(session.user.id, session.user.isPro ?? false);
-    const result = await copySharedItem(session.user.id, parsed.data.shortId, usage.canCreateItem);
+    const limit = isProUser(session.user.isPro) ? Infinity : maxItems();
+    const source = 'shortId' in parsed.data ? parsed.data.shortId : parsed.data;
+    const result = await copySharedItem(session.user.id, source, limit);
 
     switch (result.status) {
       case 'not-found':

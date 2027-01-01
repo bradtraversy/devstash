@@ -1,5 +1,6 @@
+import SaveButton from "./save-button";
 import { sourceFile } from "@/lib/public/downloads";
-import { isTextType } from "@/lib/constants/item-types";
+import { isCopyableType, isTextType } from "@/lib/constants/item-types";
 import { SourceDownload } from "./source-download";
 import { BlockToggle } from "./collection-disclosure";
 import CopyLink from "./copy-link";
@@ -23,6 +24,7 @@ interface ItemBlockProps {
   /** The block is the whole page: the title is the h1 and there is no anchor. */
   standalone?: boolean;
   lineLinks?: boolean;
+  collection?: { handle: string; slug: string };
   /** Overrides the title's heading level where the block sits inside another page's outline. */
   headingLevel?: "h1" | "h2" | "h3" | "h4";
 }
@@ -110,7 +112,7 @@ function BlockHeading({ item, standalone, headingLevel, anchor }: BlockHeadingPr
   );
 }
 
-export default function ItemBlock({ item, position, standalone = false, headingLevel, lineLinks }: ItemBlockProps) {
+export default function ItemBlock({ item, position, standalone = false, headingLevel, lineLinks, collection }: ItemBlockProps) {
   const anchor = !standalone && position !== undefined ? blockAnchor(item.id) : null;
   const copyText = itemCopyText(item);
   const heading = (
@@ -141,9 +143,10 @@ export default function ItemBlock({ item, position, standalone = false, headingL
           {body}
         </>
       )}
-      {anchor && isTextType(item.itemType.name) && (
+      {anchor && (isTextType(item.itemType.name) || (collection && isCopyableType(item.itemType.name))) && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2">
-          <SourceDownload file={sourceFile(item)} />
+          {collection && <SaveButton target={{ kind: "member", ...collection, itemId: item.id }} />}
+          {isTextType(item.itemType.name) && <SourceDownload file={sourceFile(item)} />}
         </footer>
       )}
     </section>
