@@ -1,3 +1,5 @@
+import { sourceFile } from "@/lib/public/downloads";
+import { SourceDownload } from "./source-download";
 import CopyLink from "./copy-link";
 import Link from "next/link";
 import { Download, FileText, Image as ImageIcon } from "lucide-react";
@@ -62,6 +64,7 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
 
         {isTextType(item.itemType.name) && (
           <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <SourceDownload file={sourceFile(item)} />
             <a href={publicShortRawPath(item.shortId)} className={LINK_CLASS} title="View as plain text">
               <FileText className="h-4 w-4" />
               Raw
@@ -72,7 +75,7 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
             </a>
             <a href={png} download={imageFilename(item.title)} className={LINK_CLASS} title="Download as a PNG">
               <Download className="h-4 w-4" />
-              Download
+              Download image
             </a>
           </p>
         )}
