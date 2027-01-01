@@ -11,6 +11,7 @@ interface MarkdownBlockProps {
   content: string;
   /** Keeps heading ids unique when several blocks share a page, e.g. `b3-`. */
   headingIdPrefix?: string;
+  legacyPrefix?: string;
 }
 
 type CodeProps = { className?: string; children?: ReactNode };
@@ -31,7 +32,7 @@ function FencedPre({ children }: { children?: ReactNode }) {
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
-function anchoredHeading(Tag: HeadingTag) {
+function anchoredHeading(Tag: HeadingTag, prefix: string, legacyPrefix?: string) {
   return function AnchoredHeading({
     id,
     className,
@@ -53,6 +54,7 @@ function anchoredHeading(Tag: HeadingTag) {
     const labelId = `${id}:text`;
     return (
       <Tag id={id} aria-labelledby={labelId} className="group/heading scroll-mt-6">
+        {legacyPrefix && <span id={legacyPrefix + id.slice(prefix.length)} className="scroll-mt-6" />}
         <span id={labelId}>{children}</span>
         <a
           href={`#${id}`}
@@ -67,23 +69,17 @@ function anchoredHeading(Tag: HeadingTag) {
   };
 }
 
-const COMPONENTS: Components = {
-  pre: FencedPre,
-  h1: anchoredHeading("h1"),
-  h2: anchoredHeading("h2"),
-  h3: anchoredHeading("h3"),
-  h4: anchoredHeading("h4"),
-  h5: anchoredHeading("h5"),
-  h6: anchoredHeading("h6"),
-};
-
-export default function MarkdownBlock({ content, headingIdPrefix = "" }: MarkdownBlockProps) {
+export default function MarkdownBlock({ content, headingIdPrefix = "", legacyPrefix }: MarkdownBlockProps) {
+  const components: Components = { pre: FencedPre };
+  for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6"] as const) {
+    components[tag] = anchoredHeading(tag, headingIdPrefix, legacyPrefix);
+  }
   return (
     <div className="prose prose-invert max-w-none p-4">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeHeadingIds, headingIdPrefix]]}
-        components={COMPONENTS}
+        components={components}
       >
         {content}
       </ReactMarkdown>
