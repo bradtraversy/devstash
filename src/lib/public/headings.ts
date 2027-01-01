@@ -46,16 +46,30 @@ function hastText(node: HastNode): string {
 }
 
 /** Rehype plugin giving every heading an id in document order, so repeats number the same way each render. */
-export function rehypeHeadingIds(prefix = '') {
+export function rehypeHeadingIds(prefix = '', includeContents = false) {
   return (tree: HastNode) => {
     const nextId = createHeadingIds(prefix);
+    const links: HastNode[] = [];
     const walk = (node: HastNode) => {
       // remark-gfm's hidden footnotes heading already has the id its references point at.
       if (node.type === 'element' && node.tagName && HEADING_TAGS.has(node.tagName) && !node.properties?.id) {
-        node.properties = { ...node.properties, id: nextId(hastText(node)) };
+        const label = hastText(node).trim();
+        const id = nextId(label);
+        node.properties = { ...node.properties, id };
+        if (includeContents && label) {
+          links.push({
+            type: 'element',
+            tagName: 'a',
+            properties: { href: `#${id}` },
+            children: [{ type: 'text', value: label }],
+          });
+        }
       }
       node.children?.forEach(walk);
     };
     walk(tree);
+    if (links.length >= 3) {
+      tree.children?.unshift({ type: 'element', tagName: 'nav', properties: {}, children: links });
+    }
   };
 }
