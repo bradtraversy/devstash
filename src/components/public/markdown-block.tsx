@@ -77,7 +77,7 @@ export default function MarkdownBlock({ content, headingIdPrefix = "", legacyPre
     components[tag] = anchoredHeading(tag, headingIdPrefix, legacyPrefix);
   }
   return (
-    <div className="prose prose-invert max-w-none p-4">
+    <div className="prose reader-dark:prose-invert max-w-none p-4">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeHeadingIds, headingIdPrefix, includeContents]]}

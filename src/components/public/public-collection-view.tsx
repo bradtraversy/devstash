@@ -18,7 +18,7 @@ export default function PublicCollectionView({ collection }: PublicCollectionVie
   const markdown = collectionToMarkdown(collection, canonicalUrl);
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="shared-reader min-h-screen bg-background text-foreground">
       <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
         <CollectionHeader collection={collection} markdown={markdown} />
 

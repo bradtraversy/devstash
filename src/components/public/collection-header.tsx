@@ -1,6 +1,6 @@
 import { sourceFile } from "@/lib/public/downloads";
 import { ArchiveDownload } from "./source-download";
-import CopyLink from "./copy-link";
+import ReaderControls from "./reader-controls";
 import { Download, FileText } from "lucide-react";
 import { publicMarkdownPath } from "@/lib/public/paths";
 import { formatLongDate } from "@/lib/utils/date";
@@ -22,7 +22,7 @@ export default function CollectionHeader({ collection, markdown }: CollectionHea
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="min-w-0 flex-[1_1_16rem] wrap-anywhere text-3xl font-semibold tracking-tight text-foreground">{collection.name}</h1>
         <div className="flex flex-wrap items-center gap-1 pt-1">
-          <CopyLink />
+          <ReaderControls />
           <SaveButton
             target={{ kind: "collection", handle: collection.handle, slug: collection.slug }}
             compact

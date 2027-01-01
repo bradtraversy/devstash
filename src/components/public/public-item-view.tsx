@@ -1,6 +1,6 @@
 import { sourceFile } from "@/lib/public/downloads";
 import { SourceDownload } from "./source-download";
-import CopyLink from "./copy-link";
+import ReaderControls from "./reader-controls";
 import Link from "next/link";
 import { Download, FileText, Image as ImageIcon } from "lucide-react";
 import { isCopyableType, isTextType } from "@/lib/constants/item-types";
@@ -35,7 +35,7 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
   const png = publicShortPngPath(item.shortId);
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="shared-reader min-h-screen bg-background text-foreground">
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-10 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex flex-wrap gap-x-2 font-mono text-xs text-muted-foreground">
@@ -53,7 +53,7 @@ export default function PublicItemView({ item }: PublicItemViewProps) {
             <span>Updated {formatLongDate(item.updatedAt)}</span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <CopyLink />
+            <ReaderControls />
             {isCopyableType(item.itemType.name) && (
               <SaveButton target={{ kind: "item", shortId: item.shortId }} />
             )}

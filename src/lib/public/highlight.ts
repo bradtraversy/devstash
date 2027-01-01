@@ -45,7 +45,7 @@ const grammarLoads = new Map<string, Promise<void>>();
 
 function getHighlighter(): Promise<HighlighterCore> {
   highlighterPromise ??= createHighlighterCore({
-    themes: [import('@shikijs/themes/dark-plus')],
+    themes: [import('@shikijs/themes/dark-plus'), import('@shikijs/themes/light-plus')],
     langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
   }).catch((error: unknown) => {
@@ -108,7 +108,8 @@ export async function highlightCode(
   const { highlighter, lang } = await prepare(languageId);
   return highlighter.codeToHtml(code, {
     lang,
-    theme: HIGHLIGHT_THEME,
+    themes: { dark: HIGHLIGHT_THEME, light: 'light-plus' },
+    defaultColor: 'dark',
     transformers: linePrefix === undefined ? [] : [numberedLines(linePrefix)],
   });
 }
