@@ -33,6 +33,8 @@ Every shared text item is available in more than one shape:
 | `/s/{id}/raw` | Plain text, ready for curl. Commands drop their `$ ` prompts |
 | `/s/{id}.png` | The item as an image, up to 500 lines |
 
+**Download source** saves notes as Markdown, prompts as text, commands as shell scripts without the leading `$ `, and snippets with their language extension. **Download image** saves a PNG. A collection offers a single Markdown document or a ZIP of numbered resources in page order. The ZIP includes URLs for links and images. For uploaded files, readers get only the displayed filename and size.
+
 On a shared snippet, select a line number to highlight it. Copy the address from your browser to share that line, or right-click the number and copy its link.
 
 Raw is handy in a terminal:

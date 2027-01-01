@@ -13,6 +13,7 @@ Not Started
 <!-- Additional context here -->
 
 ## History
+- **Download shared source files and collection archives** - Download text resources in their source formats or get a collection as Markdown or a numbered ZIP. Uploaded files retain their public name and size only. PNG downloads are labeled separately. (Completed)
 - **Link to numbered lines in shared snippets** - Clickable numbers highlight and link to snippet lines on standalone and collection pages. Copying preserves the original code. (Completed)
 - **Expand and collapse shared collection items** - Readers can fold individual items or the entire collection. Contents links reopen the selected block without disturbing other items. (Completed)
 - **Add collapsible contents to collections and long notes** - Readers can jump to items in a collection or to headings in notes with three or more headings. The index uses the same IDs as the rendered content. (Completed)

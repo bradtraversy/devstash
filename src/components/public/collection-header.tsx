@@ -1,5 +1,7 @@
+import { sourceFile } from "@/lib/public/downloads";
+import { ArchiveDownload } from "./source-download";
 import CopyLink from "./copy-link";
-import { FileText } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { publicMarkdownPath } from "@/lib/public/paths";
 import { formatLongDate } from "@/lib/utils/date";
 import type { PublicCollection } from "@/lib/db/public";
@@ -48,6 +50,24 @@ export default function CollectionHeader({ collection, markdown }: CollectionHea
         <span aria-hidden="true">·</span>
         <span>Updated {formatLongDate(collection.updatedAt)}</span>
       </p>
+      {collection.items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <a
+            href={publicMarkdownPath(collection.handle, collection.slug)}
+            download={`${collection.slug}.md`}
+            className="inline-flex items-center gap-1.5 hover:text-foreground"
+          >
+            <Download size={16} /> Download Markdown
+          </a>
+          <ArchiveDownload slug={collection.slug} files={collection.items.map(sourceFile)} />
+          {collection.items.length < collection.itemCount && (
+            <span>Downloads include the first {collection.items.length} items.</span>
+          )}
+          {collection.items.some(({ itemType }) => ["file", "image"].includes(itemType.name)) && (
+            <span>Downloads include image links and attachment names and sizes.</span>
+          )}
+        </div>
+      )}
     </header>
   );
 }
